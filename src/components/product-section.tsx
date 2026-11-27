@@ -9,8 +9,8 @@ const PARTS = [
   { name: "Many apps, one server", what: "Each app gets its own space, key and limits.", live: true, doc: "tenants" },
   { name: "Works from any language", what: "gRPC, REST, a CLI and a Python client.", live: true, doc: "api" },
   { name: "Memory for AI agents", what: "Lets Claude and other agents save and search notes.", live: true, doc: "mcp", site: "/docs/mcp" },
-  { name: "Compression", what: "Stores items in about a sixteenth of the space.", live: false, doc: "compression" },
-  { name: "Multiple machines", what: "Splits one collection across several servers.", live: false, doc: "cluster" },
+  { name: "Compression", what: "About half the memory at a million items, with slower searches.", live: true, doc: "compression" },
+  { name: "Multiple machines", what: "Splits each collection across servers and keeps a second copy.", live: true, doc: "cluster" },
 ];
 
 export function ProductSection() {

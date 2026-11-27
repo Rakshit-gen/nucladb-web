@@ -5,7 +5,7 @@ description: Every nucladb-cli command, with real recorded output.
 
 Commands: `ping`, `create-tenant`, `tenants`, `set-quota`, `delete-tenant`, `insert`, `batch-upsert`, `get`, `update-metadata`, `list`, `count`, `search`, `delete`, plus `quickstart` (scripted demo), shell completion, and a `-json` output flag.
 
-**Connecting**: talks to `localhost:9090` by default; override via the `NUCLADB_ADDR` env var. For a server run with `-api-keys`, set `NUCLADB_API_KEY`; set `NUCLADB_TLS=1` if it serves TLS.
+**Connecting**: talks to `localhost:9090` by default; override via the `NUCLADB_ADDR` env var. For a server run with `-api-keys`, set `NUCLADB_API_KEY`; set `NUCLADB_TLS=1` if it serves TLS, or `NUCLADB_CA=ca.pem` to trust your own CA instead of the system's (a cluster's certificates need this).
 
 **Multi-tenancy**: every data command accepts `-tenant`; omitting it uses the reserved `default` tenant (no quota). A non-default tenant must be created first via `create-tenant`.
 

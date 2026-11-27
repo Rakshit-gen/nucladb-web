@@ -21,6 +21,12 @@ Default port `:8080`.
 | `GET` | `/v1/vectors` | List (`page_size`, `page_token`) |
 | `GET` | `/v1/vectors:count` | Count |
 | `POST` | `/v1/search` | Search |
+| `POST` | `/v1/keys` | CreateKey (admin) |
+| `GET` | `/v1/keys` | ListKeys (admin) |
+| `DELETE` | `/v1/keys/{id}` | RevokeKey (admin) |
+| `GET` | `/backup` | tar of every tenant, streamed while serving (admin) |
+| `GET` | `/healthz` | 204 when the server is up, no key needed |
+| `GET` | `/metrics` | Prometheus metrics (admin when keys are on) |
 | `GET` | `/docs` | CLI documentation page (embedded static HTML) |
 
 `tenant_id` is a JSON body field on requests with a body, or a `?tenant_id=` query parameter on the rest. Omitting it uses the reserved `default` tenant (no quota). Request bodies over `-max-message-bytes` (64 MiB) get a 413.
@@ -121,9 +127,9 @@ Start `nucladbd` with `-api-keys=keys.json` to require a key on every request:
  {"key": "an-admin-key-for-ops", "tenants": ["*"], "admin": true}]
 ```
 
-A key only reaches the tenants it lists (`*` for all). Creating, listing, deleting and re-quota'ing tenants needs an admin key. Send it as `Authorization: Bearer <key>` or `X-API-Key: <key>`; over gRPC, as `authorization` metadata. Keys are compared in constant time and must be at least 16 characters. Without `-api-keys`, every request is allowed.
+A key only reaches the tenants it lists (`*` for all). Creating, listing, deleting and re-quota'ing tenants needs an admin key. Send it as `Authorization: Bearer <key>` or `X-API-Key: <key>`; over gRPC, as `authorization` metadata. Keys are compared in constant time and must be at least 16 characters. Without any key the server only listens on loopback addresses, unless you pass `-allow-unauthenticated`.
 
-`-tls-cert` and `-tls-key` serve both gRPC and REST over TLS. The Go CLI reads `NUCLADB_API_KEY` and `NUCLADB_TLS=1`; the Python client takes `api_key=` and `tls=True`.
+`-tls-cert` and `-tls-key` serve both gRPC and REST over TLS. Both CLIs read `NUCLADB_API_KEY`, `NUCLADB_TLS=1` and `NUCLADB_CA` (a CA file to trust, which turns TLS on); the Python client takes `api_key=`, `tls=True` and `ca_file=`.
 
 ## gRPC
 
@@ -215,8 +221,23 @@ The standard gRPC health-checking protocol (`grpc.health.v1.Health/Check`) is al
 | `-max-message-bytes` | `67108864` | largest gRPC message or REST body accepted |
 | `-exact-filter-limit` | `4096` | filters matching at most this many vectors are scored exactly |
 | `-tenant-idle-timeout` | `30m` | close tenants unused for this long (0 keeps them open) |
-| `-api-keys` | | JSON file of API keys; without it every request is allowed |
+| `-index` | `hnsw` | index for tenants created without their own: `hnsw`, or `pq` (compressed codes, no graph; cosine or l2 only) |
+| `-api-keys` | | JSON file of API keys |
+| `-allow-unauthenticated` | | allow listening on a non-loopback address without any key |
 | `-tls-cert` / `-tls-key` | | serve gRPC and REST over TLS |
 | `-metrics-interval` | `15s` | how often to refresh per-tenant usage gauges |
+
+Cluster mode adds these (see [Distributed cluster](/docs/distributed#running-a-cluster)):
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-cluster-node-id` | | this node's id; set to run as a cluster member |
+| `-cluster-peers` | | starts a new cluster: `id=raftAddr,grpcAddr,replAddr;...`, the same on every first node |
+| `-cluster-join` | | joins a running cluster instead: replication addresses of its members |
+| `-cluster-raft-addr` / `-cluster-repl-addr` | | with `-cluster-join`: this node's Raft and replication addresses |
+| `-cluster-cert` / `-cluster-key` / `-cluster-ca` | | mutual TLS between nodes; without them every cluster address must be loopback |
+| `-shards` | `8` | shards each tenant is split into, fixed when the cluster starts |
+| `-replication-factor` | `2` | copies of each shard |
+| `-write-ack` | `replica` | confirm writes once a replica has them (`replica`) or once the leader has them (`leader`) |
 
 For working examples against this API, see the [CLI reference](/docs/cli) and [quickstart](/docs/quickstart).

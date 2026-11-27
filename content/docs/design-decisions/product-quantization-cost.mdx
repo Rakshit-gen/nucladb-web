@@ -37,8 +37,8 @@ Re-ranking needs the full vectors, so it gives back the memory saving: it fits w
 | 8 | ~1/4 | 0.943 |
 | 32 | all | 0.993 |
 
-<Callout type="info" title="Not in the server yet">
-  PQ, re-ranking and IVF are tested packages. `nucladbd` doesn't use them: every tenant is a full-precision HNSW index.
+<Callout type="info" title="In the server">
+  `nucladbd -index pq` (or `"index": "pq"` when creating a tenant) serves a tenant from IVF and PQ codes instead of an HNSW graph, then re-checks the best candidates against the full vectors. At 1M vectors it uses about half the memory of HNSW and searches around 10 times slower. Cosine and l2 only.
 </Callout>
 
 ## What's verified
