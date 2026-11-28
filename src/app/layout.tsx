@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
-import { RootProvider } from "fumadocs-ui/provider/next";
+import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-cream text-ink">
-        <RootProvider theme={{ forcedTheme: "light", enableSystem: false }}>{children}</RootProvider>
+        <Providers>{children}</Providers>
         <Analytics />
       </body>
     </html>

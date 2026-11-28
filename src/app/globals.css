@@ -166,6 +166,12 @@ section[id] {
   --color-fd-overlay: rgba(7, 11, 26, 0.55);
 }
 
+/* body carries bg-cream for the light-only pages; the docs follow the theme instead. */
+.dark body {
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
