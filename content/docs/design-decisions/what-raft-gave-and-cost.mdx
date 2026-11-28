@@ -25,6 +25,6 @@ Replication (`internal/cluster/replication`) is kept outside Raft: a shard leade
 
 ## The throughput cost
 
-Scatter-gather query routing (every search fans out to every shard), plus the network hops of a distributed system, show up directly in QPS: a 4-shard cluster runs 38% (at ef=100) to 45% (at ef=50) slower than single-node on identical query workloads. Recall holds up: 0.978 vs. 0.910 at ef=10, and within 0.005 of single-node from ef=50 up. See [the full cluster benchmark](/docs/distributed#cost-of-sharding-measured) for the complete table.
+Scatter-gather query routing (every search fans out to every shard), plus the network hops of a distributed system, show up directly in QPS: a 3-node cluster on one machine answers 60% (at ef=200) to 75% (at ef=20) fewer searches per second than one server on identical query workloads. Recall holds up: 0.973 vs. 0.927 at ef=10, and 1.000 from ef=50 up. See [the full cluster benchmark](/docs/distributed#cost-of-sharding-measured) for the complete table.
 
 That's the shape of the tradeoff: Raft-coordinated topology and automatic failover are tested under fault injection, and keeping writes out of consensus costs either a replica round trip per write (the default) or a failover window where confirmed writes can be lost (`-write-ack=leader`).

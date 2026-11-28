@@ -38,7 +38,7 @@ Re-ranking needs the full vectors, so it gives back the memory saving: it fits w
 | 32 | all | 0.993 |
 
 <Callout type="info" title="In the server">
-  `nucladbd -index pq` (or `"index": "pq"` when creating a tenant) serves a tenant from IVF and PQ codes instead of an HNSW graph, then re-checks the best candidates against the full vectors. At 1M vectors it uses about half the memory of HNSW and searches around 10 times slower. Cosine and l2 only.
+  `nucladbd -index pq` (or `"index": "pq"` when creating a tenant) serves a tenant from IVF and PQ codes instead of an HNSW graph, then re-checks the best candidates against the full vectors. Full vectors live in a file on disk and are read back only for that re-check. At 1M vectors it uses 446 MB against HNSW's 1,034 MB and searches 5 to 11 times slower. Cosine and l2 only. Residual codes were tried and dropped: on SIFT-1M they didn't change recall after the re-check and made searches 20 to 28% slower.
 </Callout>
 
 ## What's verified

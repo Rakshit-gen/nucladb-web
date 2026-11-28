@@ -10,7 +10,7 @@ curl -fsSL https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/main/install.sh
 nucladb-cli quickstart
 ```
 
-This installs both binaries (`go install` under the hood, no tagged releases or prebuilt binary pipeline) and starts a throwaway local `nucladbd`: a temp data directory, free local ports, `dim=4` and `metric=l2`. It runs a scripted insert/search demo against that instance, then leaves it running until you hit Ctrl+C. The CLI prints the address so you can keep using it in another terminal.
+This installs both binaries from the latest release into `~/.local/bin`, checking their SHA256 (Linux and macOS, amd64 and arm64; it builds them with `go install` if there's no release), and starts a throwaway local `nucladbd`: a temp data directory, free local ports, `dim=4` and `metric=l2`. It runs a scripted insert/search demo against that instance, then leaves it running until you hit Ctrl+C. The CLI prints the address so you can keep using it in another terminal.
 
 <Callout type="info" title="Talking to the running instance">
   `nucladb-cli` talks to `localhost:9090` by default. Override with the `NUCLADB_ADDR` env var.

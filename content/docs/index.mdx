@@ -25,8 +25,8 @@ NuclaDB is a vector similarity search engine written from scratch in Go. The ser
 A few things are worth knowing up front, so nothing here reads as more finished than it is:
 
 - Qdrant's recall is a little higher at low `ef` (0.959 vs 0.932 at ef=10), though NuclaDB is faster at every `ef` tested. See [HNSW ef tuning](/docs/design-decisions/hnsw-ef-tuning).
-- The PQ index uses about half the memory of HNSW at 1M vectors but searches around 10 times slower. Flat product quantization gets 57.7% recall@10 at 16x compression; re-ranking the top 100 brings it to 99.3%. See [Product quantization cost](/docs/design-decisions/product-quantization-cost).
-- A 4-shard cluster runs 38 to 45% slower (in QPS) than single-node, from scatter-gather network hops. See [What Raft gave and cost](/docs/design-decisions/what-raft-gave-and-cost).
+- The PQ index keeps full vectors on disk and uses 43% of HNSW's memory at 1M vectors, but searches 5 to 11 times slower. Flat product quantization gets 57.7% recall@10 at 16x compression; re-ranking the top 100 brings it to 99.3%. See [Product quantization cost](/docs/design-decisions/product-quantization-cost).
+- A 3-node cluster on one machine answers 60 to 75% fewer searches per second than one server, since every search waits on every shard. See [What Raft gave and cost](/docs/design-decisions/what-raft-gave-and-cost).
 - Cluster mode has been tested with real processes on one machine, not yet across a real network, and its shard count is fixed when it first starts. See [Distributed cluster](/docs/distributed).
 
 The numbers in these docs come directly from committed benchmark output (`bench/results.md`, `bench/results-cluster.md`) or from the Go source itself. None of it is estimated.

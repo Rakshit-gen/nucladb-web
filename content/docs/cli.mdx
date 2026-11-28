@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/main/install.sh
 nucladb-cli quickstart
 ```
 
-Installs both binaries (`go install` under the hood) and starts a throwaway local `nucladbd`: a temp data dir, free local ports, `dim=4` and `metric=l2`. It then runs a scripted insert/search demo and leaves the server running until Ctrl+C.
+Installs both binaries from the latest release into `~/.local/bin` (checksum verified; it builds them with `go install` if there's no release) and starts a throwaway local `nucladbd`: a temp data dir, free local ports, `dim=4` and `metric=l2`. It then runs a scripted insert/search demo and leaves the server running until Ctrl+C.
 
 ## Manual insert / search
 

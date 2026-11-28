@@ -57,24 +57,24 @@ Its shards are copied to the others first; stop it once it logs that it has left
 
 ## Cost of sharding, measured
 
-10,000 base vectors, 100 queries, dim=128, SIFT-small, single-node vs. a 4-shard cluster (`bench/results-cluster.md`, measured before cluster mode moved into `nucladbd`):
+10,000 base vectors, 100 queries, dim=128, SIFT-small. One server against a 3-node cluster in cluster mode, each tenant split into 4 shards with 2 copies and writes waiting for a replica, all on one machine (`bench/results-cluster.md`):
 
-| Topology | Build time | Total RSS after build |
+| Setup | Build time | Total RSS after build |
 |---|---|---|
-| Single-node | 2.90s | 45.1 MB |
-| 4-shard cluster | 814ms | 124.7 MB |
+| One server | 0.42s | 41.4 MB |
+| 3-node cluster | 1.04s | 141.1 MB |
 
-Both build with batches of 500; the router splits each batch by shard and sends every shard its part in parallel. RSS is summed across the four shard processes.
+Writes go in as batches of 500 through one node, which sends each shard leader its part. RSS is summed over the three processes, which hold 2 copies of everything.
 
-| ef | Single-node recall@10 | Cluster recall@10 | Single-node QPS | Cluster QPS |
+| ef | One server recall@10 | Cluster recall@10 | One server QPS | Cluster QPS |
 |---|---|---|---|---|
-| 10 | 0.9100 | 0.9780 | 7740.8 | 4440.3 |
-| 20 | 0.9590 | 0.9890 | 6987.0 | 3897.3 |
-| 50 | 0.9960 | 0.9940 | 5648.2 | 3131.3 |
-| 100 | 0.9990 | 0.9950 | 4164.1 | 2562.9 |
-| 200 | 0.9990 | 0.9950 | 2744.3 | 1650.7 |
+| 10 | 0.927 | 0.973 | 9619 | 2617 |
+| 20 | 0.976 | 0.995 | 9768 | 2490 |
+| 50 | 0.996 | 1.000 | 7855 | 2319 |
+| 100 | 0.998 | 1.000 | 6054 | 1997 |
+| 200 | 1.000 | 1.000 | 4212 | 1697 |
 
-Cluster QPS drops 38% (at ef=100) to 45% (at ef=50) compared to single-node, from scatter-gather network hops and thinner per-shard candidate lists. Recall tracks closely: sharding by id doesn't remove vectors, it just changes which process holds them. At ef=10 the cluster's 0.978 even beats single-node's 0.910.
+The cluster answers 60% (ef=200) to 75% (ef=20) fewer searches per second: every search goes to each shard's leader and waits for all of them, and the nodes share one machine's cores. Recall tracks closely, and is a little higher at low ef, since each shard returns its own top 10 from a smaller graph.
 
 ## Testing the cluster
 
