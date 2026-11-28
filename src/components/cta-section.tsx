@@ -41,11 +41,11 @@ curl localhost:8080/metrics`,
     note: "Talks to a running server.",
     code: `pip install ./clients/python
 
-from nucladb import Client, DistanceMetric
+from nucladb import Client
 
 with Client("localhost:9090") as db:
     db.insert("1", [1.0, 0.0, 0.0, 0.0], metadata={"team": "search"})
-    for m in db.search([1.0, 0.0, 0.0, 0.0], top_k=3, metric=DistanceMetric.L2):
+    for m in db.search([1.0, 0.0, 0.0, 0.0], top_k=3):
         print(m.id, m.score, m.metadata)`,
   },
 ];

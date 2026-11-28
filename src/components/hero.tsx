@@ -45,10 +45,10 @@ export function Hero() {
 
         <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 border-t border-white/15 pt-6 font-mono-ui text-[0.78rem] text-white/65 [text-shadow:0_1px_8px_var(--navy-950)]">
           <span>
-            <span className="text-white">42 MB</span> for 10K vectors
+            <span className="text-white">5,689</span> searches/sec on SIFT-1M at 0.955 recall
           </span>
           <span>
-            <span className="text-white">15,300</span> searches/sec
+            <span className="text-white">1.6 to 2.3x</span> Qdrant&apos;s throughput at equal recall
           </span>
           <span>
             <span className="text-white">zero</span> vendored engines
