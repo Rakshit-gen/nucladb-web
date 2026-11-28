@@ -24,7 +24,7 @@ NuclaDB is a vector similarity search engine written from scratch in Go. The ser
 
 A few things are worth knowing up front, so nothing here reads as more finished than it is:
 
-- Against Qdrant held to one segment, NuclaDB is up to 1.2x faster at low `ef`, and Qdrant is as fast or faster from `ef`=50 up. Recall is about the same; NuclaDB uses about a third of the memory. See [HNSW ef tuning](/docs/design-decisions/hnsw-ef-tuning).
+- On SIFT-1M against Qdrant 1.19 held to one segment, NuclaDB answers 1.6 to 2.3 times more searches per second at the same recall and builds the index about 1.6 times faster. With full vectors in memory it uses more RAM than Qdrant (about 800 MB against 716 MB RSS); the sq8 index keeps them in a file and uses about 440 MB at the same recall and speed. Qdrant's footprint is still smaller (110 MB against sq8's 155-165 MB). See [HNSW ef tuning](/docs/design-decisions/hnsw-ef-tuning).
 - The PQ index keeps full vectors on disk and uses 43% of HNSW's memory at 1M vectors, but searches 5 to 11 times slower. Flat product quantization gets 57.7% recall@10 at 16x compression; re-ranking the top 100 brings it to 99.3%. See [Product quantization cost](/docs/design-decisions/product-quantization-cost).
 - A 3-node cluster on one machine answers 60 to 75% fewer searches per second than one server, since every search waits on every shard. See [What Raft gave and cost](/docs/design-decisions/what-raft-gave-and-cost).
 - Cluster mode has been tested with real processes on one machine, not yet across a real network, and its shard count is fixed when it first starts. See [Distributed cluster](/docs/distributed).
