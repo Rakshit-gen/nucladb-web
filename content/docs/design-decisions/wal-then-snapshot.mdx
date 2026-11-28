@@ -16,7 +16,7 @@ Every write to NuclaDB is logged to a write-ahead log and fsync'd to disk before
 | + unrolled distance, slice-based graph, parallel batch build | 415ms |
 | Qdrant, index built | 551 to 557ms |
 
-The current benchmark run: NuclaDB 416ms and 45.7 MB RSS after build, Qdrant 557ms and 115.4 MB.
+The current benchmark run (`bench/results.md`): NuclaDB 562ms and 41.5 MB RSS after build, Qdrant 685ms and 120.4 MB. Build time moves between runs on the same machine.
 
 fsync per vector cost about 4.4ms per insert on this machine. Group commit fixed that: `BatchUpsert` writes a batch of records and fsyncs once, and the whole batch is durable before any of it touches the graph, so a failed fsync applies nothing. Concurrent single `Insert` calls share fsyncs too: the first caller logs everything queued behind it in one group. The rest of the 3.2s was HNSW construction, which faster distance kernels, a slice-based graph and a parallel batch build brought down to 415ms.
 

@@ -5,17 +5,17 @@ import Link from "next/link";
 import { SectionHeader } from "./section-header";
 
 const ROWS = [
-  { ef: 10, n: { recall: 0.932, qps: 13914, lat: [0.07, 0.09], rss: 45.8 }, q: { recall: 0.959, qps: 7624, lat: [0.13, 0.17], rss: 116.1 } },
-  { ef: 20, n: { recall: 0.981, qps: 13966, lat: [0.07, 0.09], rss: 45.8 }, q: { recall: 0.989, qps: 7451, lat: [0.13, 0.15], rss: 116.2 } },
-  { ef: 50, n: { recall: 0.996, qps: 10653, lat: [0.09, 0.11], rss: 45.9 }, q: { recall: 0.998, qps: 7051, lat: [0.14, 0.16], rss: 116.3 } },
-  { ef: 100, n: { recall: 0.998, qps: 7542, lat: [0.13, 0.16], rss: 45.9 }, q: { recall: 1.0, qps: 6465, lat: [0.15, 0.17], rss: 116.5 } },
-  { ef: 200, n: { recall: 1.0, qps: 5822, lat: [0.17, 0.21], rss: 45.9 }, q: { recall: 1.0, qps: 5512, lat: [0.18, 0.22], rss: 116.6 } },
+  { ef: 10, n: { recall: 0.929, qps: 15334, lat: [0.07, 0.09], rss: 42.0 }, q: { recall: 0.937, qps: 12776, lat: [0.08, 0.11], rss: 121.4 } },
+  { ef: 20, n: { recall: 0.977, qps: 13318, lat: [0.07, 0.1], rss: 42.0 }, q: { recall: 0.981, qps: 12419, lat: [0.08, 0.09], rss: 121.4 } },
+  { ef: 50, n: { recall: 0.996, qps: 10457, lat: [0.1, 0.12], rss: 42.1 }, q: { recall: 0.995, qps: 10665, lat: [0.09, 0.11], rss: 121.4 } },
+  { ef: 100, n: { recall: 0.998, qps: 7573, lat: [0.13, 0.16], rss: 42.1 }, q: { recall: 0.998, qps: 9312, lat: [0.11, 0.13], rss: 121.4 } },
+  { ef: 200, n: { recall: 1.0, qps: 5641, lat: [0.18, 0.21], rss: 42.1 }, q: { recall: 1.0, qps: 7146, lat: [0.14, 0.17], rss: 121.5 } },
 ];
 type Side = (typeof ROWS)[number]["n"];
 
 const METRICS: { id: string; label: string; better: string; get: (s: Side) => number; fmt: (v: number) => string; max: number }[] = [
-  { id: "qps", label: "Searches per second", better: "higher is better", get: (s) => s.qps, fmt: (v) => Math.round(v).toLocaleString("en-US"), max: 15000 },
-  { id: "rss", label: "Memory used", better: "lower is better", get: (s) => s.rss, fmt: (v) => `${v.toFixed(0)} MB`, max: 120 },
+  { id: "qps", label: "Searches per second", better: "higher is better", get: (s) => s.qps, fmt: (v) => Math.round(v).toLocaleString("en-US"), max: 16000 },
+  { id: "rss", label: "Memory used", better: "lower is better", get: (s) => s.rss, fmt: (v) => `${v.toFixed(0)} MB`, max: 130 },
   { id: "lat", label: "Time per search", better: "lower is better", get: (s) => s.lat[0], fmt: (v) => `${v.toFixed(2)} ms`, max: 0.2 },
   { id: "recall", label: "Right answers", better: "higher is better", get: (s) => s.recall, fmt: (v) => `${(v * 100).toFixed(1)}%`, max: 1 },
 ];
@@ -141,9 +141,9 @@ export function BenchmarksSection() {
 
         <div ref={ref} className="mt-10 grid grid-cols-3 divide-x divide-ink/15 border-y-2 border-ink">
           {[
-            { to: 1.8, fmt: (v: number) => `${v.toFixed(1)}×`, label: "up to, searches per second" },
-            { to: 2.5, fmt: (v: number) => `${v.toFixed(1)}×`, label: "less memory" },
-            { to: 416, fmt: (v: number) => `${Math.round(v)} ms`, label: "to load 10,000 items" },
+            { to: 1.2, fmt: (v: number) => `${v.toFixed(1)}×`, label: "up to, searches per second" },
+            { to: 2.9, fmt: (v: number) => `${v.toFixed(1)}×`, label: "less memory" },
+            { to: 562, fmt: (v: number) => `${Math.round(v)} ms`, label: "to load 10,000 items" },
           ].map((s) => (
             <div key={s.label} className="px-3 py-6 first:pl-0 sm:px-8 sm:first:pl-0">
               <p className="font-mono-ui text-[1.5rem] leading-none font-medium tracking-[-0.03em] text-teal tabular-nums sm:text-[4rem]">
@@ -157,8 +157,8 @@ export function BenchmarksSection() {
         <div className="mt-10 rounded-2xl border border-cream-line bg-[#f8f0dc] p-5 sm:p-8">
           <Bars run={seen} />
           <p className="mt-6 max-w-2xl text-[0.85rem] leading-relaxed text-ink-faint">
-            At the lowest effort, Qdrant gets slightly more answers right. Raise the
-            effort and both reach 100%.{" "}
+            NuclaDB is faster at low effort; from effort 50 up, Qdrant is as fast or
+            faster. Both get about the same answers right and reach 100%.{" "}
             <Link href="/docs/design-decisions/hnsw-ef-tuning" className="text-ink-soft underline decoration-ink/25 underline-offset-4 hover:text-ink">
               How effort works
             </Link>

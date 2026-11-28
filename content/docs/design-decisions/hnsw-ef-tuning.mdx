@@ -7,17 +7,17 @@ description: The full recall@10/QPS sweep on SIFT-small, and why efSearch is a p
 
 ## The sweep, against Qdrant on the same dataset
 
-10,000 base vectors, 100 queries, dim=128, SIFT-small. Each ef gets one warm-up pass, then 5 measured passes; QPS is the median pass, and p50/p95 latency is over all 500 measured queries.
+10,000 base vectors, 100 queries, dim=128, SIFT-small, Qdrant held to one segment so both engines search one graph per query (`bench/results.md`). Each ef gets one warm-up pass, then 5 measured passes; QPS is the median pass, and p50/p95 latency is over all 500 measured queries.
 
 | ef | NuclaDB recall@10 | Qdrant recall@10 | NuclaDB QPS | Qdrant QPS | NuclaDB p50 / p95 | Qdrant p50 / p95 |
 |---|---|---|---|---|---|---|
-| 10 | 0.932 | 0.959 | 13914 | 7624 | 0.07 / 0.09 ms | 0.13 / 0.17 ms |
-| 20 | 0.981 | 0.989 | 13966 | 7451 | 0.07 / 0.09 ms | 0.13 / 0.15 ms |
-| 50 | 0.996 | 0.998 | 10653 | 7051 | 0.09 / 0.11 ms | 0.14 / 0.16 ms |
-| 100 | 0.998 | 1.000 | 7542 | 6465 | 0.13 / 0.16 ms | 0.15 / 0.17 ms |
-| 200 | 1.000 | 1.000 | 5822 | 5512 | 0.17 / 0.21 ms | 0.18 / 0.22 ms |
+| 10 | 0.929 | 0.937 | 15334 | 12776 | 0.07 / 0.09 ms | 0.08 / 0.11 ms |
+| 20 | 0.977 | 0.981 | 13318 | 12419 | 0.07 / 0.10 ms | 0.08 / 0.09 ms |
+| 50 | 0.996 | 0.995 | 10457 | 10665 | 0.10 / 0.12 ms | 0.09 / 0.11 ms |
+| 100 | 0.998 | 0.998 | 7573 | 9312 | 0.13 / 0.16 ms | 0.11 / 0.13 ms |
+| 200 | 1.000 | 1.000 | 5641 | 7146 | 0.18 / 0.21 ms | 0.14 / 0.17 ms |
 
-RSS during the sweep: NuclaDB 45.8 to 45.9 MB, Qdrant 116.1 to 116.6 MB.
+RSS during the sweep: NuclaDB 42.0 to 42.1 MB, Qdrant 121.4 to 121.5 MB.
 
 <Callout type="info" title="Recall saturates by ef=50">
   Going from ef=50 (0.996 recall) to ef=200 (1.000 recall) buys +0.4% recall for about 1.8x the latency. Past ef=50, it's mostly diminishing returns.
@@ -25,7 +25,7 @@ RSS during the sweep: NuclaDB 45.8 to 45.9 MB, Qdrant 116.1 to 116.6 MB.
 
 ## How the two compare
 
-NuclaDB has higher QPS at every `ef` tested: 13914 vs. 7624 at ef=10, narrowing to 5822 vs. 5512 at ef=200. Its RSS stays well under half of Qdrant's. Qdrant's recall is a little higher at low `ef` (0.959 vs. 0.932 at ef=10), and both reach 1.000 by ef=200.
+NuclaDB is faster at low `ef`: 15334 vs. 12776 at ef=10, about 1.2x. From ef=50 up Qdrant is as fast or faster, 7146 vs. 5641 at ef=200. Recall is close at every `ef` (0.929 vs. 0.937 at ef=10) and both reach 1.000 by ef=200. NuclaDB's RSS stays at about a third of Qdrant's.
 
 NuclaDB picks neighbors with the HNSW paper's diversity heuristic. That raised ef=10 recall from 0.84 to 0.91 (it moved with the random level seed) to about 0.93.
 
