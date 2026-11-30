@@ -1,21 +1,21 @@
 ---
 title: What Raft gave the system and what it cost
-description: Agreed-upon topology through faults, proven under chaos, and what keeping writes outside Raft costs.
+description: Raft-coordinated shard placement, commit records, and the cost of replication.
 ---
 
-Raft governs cluster topology in NuclaDB: which nodes exist, which node leads each shard. It never touches the vector write path directly. That split is deliberate, since running every vector write through Raft consensus would be correct but much slower.
+Raft records cluster membership, shard ownership, and committed shard progress. Shard leaders stream vector data to replicas through a separate WAL replication connection.
 
 ## What it bought
 
 - **Agreed-upon shard topology through faults.** Every node rebuilds the same shard assignment independently from the same replicated Raft state, with no separate gossip or broadcast step and no risk of two nodes disagreeing about who owns a shard.
-- **Automatic failover without races.** Only the current Raft leader probes node liveness (`internal/cluster/health`), so nodes can't reach different verdicts about who's down. A fast per-shard failover promotes the most caught-up replica after `FailureThreshold` missed probes, and a full node eviction and shard rebalance follows after `EvictThreshold`.
+- **Automatic failover.** The Raft leader probes node liveness (`internal/cluster/health`). A replica can take over if its progress covers the shard's committed prefix. A prolonged failure can trigger eviction and rebalancing.
 - **Tested, not just designed.** `TestFullPartitionLosesQuorumThenHeals` drives a real toxiproxy network partition, not a process kill, and checks that the cluster loses quorum correctly and heals correctly once the partition clears.
 
 ## What it cost
 
 Replication (`internal/cluster/replication`) is kept outside Raft: a shard leader streams its WAL to followers over its own connection, for write latency. On its own that leaves a failover window where an acknowledged write can be lost, if the leader dies before a follower catches up.
 
-`nucladbd` closes that window by default: with `-write-ack=replica` a write is only confirmed once a replica has it on disk, and failover promotes the replica that has applied the most WAL. A test kills the busiest node while eight writers stream inserts, and every confirmed write survives, every run. With `-write-ack=leader`, which confirms as soon as the leader has it, the same test lost writes in 2 of 4 runs. The cost of the default is one extra network round trip per write.
+With the default `-write-ack=replica`, a replica durably applies the write and Raft records the shard commit before the client gets an acknowledgement. This adds replica and consensus work to the write path. The `-write-ack=leader` mode can acknowledge writes that a replica has yet to receive, so losing the shard leader can lose acknowledged writes.
 
 <Callout type="error" title="This is tested, not just asserted">
   `TestFailoverLinearizability` drives the replication packages directly, without replica acks, and uses the `porcupine` checker (the same linearizability-checking library Jepsen analyses use) and reports whichever outcome actually occurs under a real induced leader failover, instead of asserting a fixed result. Both a linearizable and a non-linearizable outcome are possible depending on timing, and the test reports either honestly.
@@ -27,4 +27,4 @@ Replication (`internal/cluster/replication`) is kept outside Raft: a shard leade
 
 Scatter-gather query routing (every search fans out to every shard), plus the network hops of a distributed system, show up directly in QPS: a 3-node cluster on one machine answers 60% (at ef=200) to 75% (at ef=20) fewer searches per second than one server on identical query workloads. Recall holds up: 0.973 vs. 0.927 at ef=10, and 1.000 from ef=50 up. See [the full cluster benchmark](/docs/distributed#cost-of-sharding-measured) for the complete table.
 
-That's the shape of the tradeoff: Raft-coordinated topology and automatic failover are tested under fault injection, and keeping writes out of consensus costs either a replica round trip per write (the default) or a failover window where confirmed writes can be lost (`-write-ack=leader`).
+Cluster fault tests to date use multiple server processes on one machine.

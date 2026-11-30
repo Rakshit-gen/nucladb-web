@@ -3,27 +3,29 @@ title: CLI Reference
 description: Every nucladb-cli command, with real recorded output.
 ---
 
-Commands: `ping`, `create-tenant`, `tenants`, `set-quota`, `delete-tenant`, `insert`, `batch-upsert`, `get`, `update-metadata`, `list`, `count`, `search`, `delete`, plus `quickstart` (scripted demo), shell completion, and a `-json` output flag.
+Commands include `import`, `ping`, `create-tenant`, `tenants`, `set-quota`, `delete-tenant`, `insert`, `batch-upsert`, `get`, `update-metadata`, `list`, `count`, `search`, `delete`, plus `quickstart` (scripted demo), shell completion, and a `-json` output flag.
 
 **Connecting**: talks to `localhost:9090` by default; override via the `NUCLADB_ADDR` env var. For a server run with `-api-keys`, set `NUCLADB_API_KEY`; set `NUCLADB_TLS=1` if it serves TLS, or `NUCLADB_CA=ca.pem` to trust your own CA instead of the system's (a cluster's certificates need this).
 
-**Multi-tenancy**: every data command accepts `-tenant`; omitting it uses the reserved `default` tenant (no quota). A non-default tenant must be created first via `create-tenant`.
+**Multi-tenancy**: every data command accepts `-tenant`; omitting it uses the reserved `default` tenant (no quota). Insert and import create a missing tenant; use `create-tenant` to set a custom metric, index, or quota.
 
 ## Install + quickstart
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/main/install.sh | sh
+v=v0.5.4
+curl -fsSL "https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/$v/install.sh" | NUCLADB_VERSION=$v sh
 nucladb-cli quickstart
 ```
 
-Installs both binaries from the latest release into `~/.local/bin` (checksum verified; it builds them with `go install` if there's no release) and starts a throwaway local `nucladbd`: a temp data dir, free local ports, `dim=4` and `metric=l2`. It then runs a scripted insert/search demo and leaves the server running until Ctrl+C.
+The installer places both binaries in `~/.local/bin`, verifies the archive checksum and checks the release signature using `cosign` or a logged-in `gh`. Quickstart runs a scripted insert and search demo against a temporary local server until you press Ctrl+C.
 
 ## Manual insert / search
 
+Start `nucladbd` in another terminal. If you use the quickstart server, set `NUCLADB_ADDR` to the address it prints.
+
 ```sh
-export NUCLADB_ADDR=127.0.0.1:<port from quickstart's output>
-nucladb-cli insert -id=1 -vector=1,0,0,0 -meta=team=search
-nucladb-cli search -vector=1,0,0,0 -top-k=5
+nucladb-cli insert 1 0.1,0.2,0.3 title=hello -tenant docs
+nucladb-cli search 0.1,0.2,0.3 -tenant docs -k 2
 ```
 
 ## Multi-tenancy + filtering
@@ -102,9 +104,6 @@ On a server with API keys, these need an admin key.
 ```
 $ nucladb-cli insert -id=4 -tenant=acme -vector=1,1,1,1
 nucladb-cli: rpc error: code = ResourceExhausted desc = engine: tenant storage quota exceeded
-
-$ nucladb-cli insert -id=5 -tenant=doesnotexist -vector=1,1,1,1
-nucladb-cli: rpc error: code = NotFound desc = engine: tenant not found
 ```
 
 With `-api-keys` on the server, a missing key gets `Unauthenticated` and a key that doesn't cover the tenant gets `PermissionDenied`.

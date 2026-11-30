@@ -3,14 +3,15 @@ title: Quickstart
 description: Install the CLI and run a scripted demo against a real local server.
 ---
 
-## One-liner install
+## Install and run the demo
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/main/install.sh | sh
+v=v0.5.4
+curl -fsSL "https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/$v/install.sh" | NUCLADB_VERSION=$v sh
 nucladb-cli quickstart
 ```
 
-This installs both binaries from the latest release into `~/.local/bin`, checking their SHA256 (Linux and macOS, amd64 and arm64; it builds them with `go install` if there's no release), and starts a throwaway local `nucladbd`: a temp data directory, free local ports, `dim=4` and `metric=l2`. It runs a scripted insert/search demo against that instance, then leaves it running until you hit Ctrl+C. The CLI prints the address so you can keep using it in another terminal.
+The pinned installer puts `nucladbd` and `nucladb-cli` in `~/.local/bin` on Linux and macOS (amd64 and arm64). It checks the archive’s SHA256 and verifies the release workflow’s signature with `cosign` or a logged-in `gh`. The quickstart runs a scripted demo on a temporary local server and leaves it running until you press Ctrl+C.
 
 <Callout type="info" title="Talking to the running instance">
   `nucladb-cli` talks to `localhost:9090` by default. Override with the `NUCLADB_ADDR` env var.
@@ -18,30 +19,29 @@ This installs both binaries from the latest release into `~/.local/bin`, checkin
 
 ## Manual insert / search
 
-Once `quickstart` is running (or any `nucladbd` instance is up):
+Start `nucladbd` in another terminal. If you use the quickstart server, set `NUCLADB_ADDR` to the address it prints.
 
 ```sh
-export NUCLADB_ADDR=127.0.0.1:<port from quickstart's output>
-nucladb-cli insert -id=1 -vector=1,0,0,0 -meta=team=search
-nucladb-cli search -vector=1,0,0,0 -top-k=5
+nucladb-cli insert 1 0.1,0.2,0.3 title=hello -tenant docs
+nucladb-cli search 0.1,0.2,0.3 -tenant docs -k 2
 ```
 
 ## Build from source instead
 
 ```sh
-go build -o bin/nucladbd ./cmd/nucladbd
-go build -o bin/nucladb-cli ./cmd/nucladb-cli
-
-./bin/nucladbd -data-dir=./data -dim=4 -metric=l2 &
-
-export NUCLADB_ADDR=localhost:9090
-./bin/nucladb-cli insert -id=1 -vector=1,0,0,0 -meta=team=search
-./bin/nucladb-cli search -vector=1,0,0,0 -top-k=5
+git clone https://github.com/Rakshit-gen/NuclaDB.git
+cd NuclaDB
+go build -o bin/ ./cmd/nucladbd ./cmd/nucladb-cli
+./bin/nucladbd
 ```
+
+Build with Go 1.26 or later. Run the insert and search examples above with `./bin/nucladb-cli` from another terminal.
 
 See [server flags](/docs/api#server-flags) for the full list of `nucladbd` options.
 
 ## Python client
+
+From a repository clone, install the client. Run the example after creating the `docs` tenant with the insert above.
 
 ```sh
 pip install ./clients/python
@@ -50,9 +50,9 @@ pip install ./clients/python
 ```python
 from nucladb import Client
 
-with Client("localhost:9090") as db:
-    db.insert("1", [1.0, 0.0, 0.0, 0.0], metadata={"team": "search"})
-    for match in db.search([1.0, 0.0, 0.0, 0.0], top_k=3):
+with Client("localhost:9090", tenant_id="docs") as db:
+    db.insert("4", [0.3, 0.3, 0.3], metadata={"title": "four"})
+    for match in db.search([0.1, 0.2, 0.3], top_k=2):
         print(match.id, match.score, match.metadata)
 ```
 

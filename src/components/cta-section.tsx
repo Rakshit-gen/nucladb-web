@@ -11,21 +11,17 @@ const TABS = [
   {
     id: "script",
     label: "Install script",
-    note: "Installs the server and CLI, then runs a short demo.",
+    note: "Verifies the release with cosign or a logged-in gh, installs both binaries, and runs a demo.",
     code: `${INSTALL_CMD}
 nucladb-cli quickstart`,
   },
   {
     id: "source",
     label: "From source",
-    note: "Needs Go.",
+    note: "Requires Go 1.26 or later. Run the server in its own terminal.",
     code: `${CLONE}
-go build -o bin/nucladbd ./cmd/nucladbd
-go build -o bin/nucladb-cli ./cmd/nucladb-cli
-./bin/nucladbd -data-dir=./data -dim=4 -metric=l2 &
-
-./bin/nucladb-cli insert -id=1 -vector=1,0,0,0 -meta=team=search
-./bin/nucladb-cli search -vector=1,0,0,0 -top-k=5`,
+go build -o bin/ ./cmd/nucladbd ./cmd/nucladb-cli
+./bin/nucladbd`,
   },
   {
     id: "docker",
@@ -38,15 +34,13 @@ curl localhost:8080/metrics`,
   {
     id: "python",
     label: "Python",
-    note: "Talks to a running server.",
-    code: `pip install ./clients/python
+    note: "Run pip install ./clients/python from a repository clone. This example uses a running server with the docs tenant from the quickstart guide.",
+    code: `from nucladb import Client
 
-from nucladb import Client
-
-with Client("localhost:9090") as db:
-    db.insert("1", [1.0, 0.0, 0.0, 0.0], metadata={"team": "search"})
-    for m in db.search([1.0, 0.0, 0.0, 0.0], top_k=3):
-        print(m.id, m.score, m.metadata)`,
+with Client("localhost:9090", tenant_id="docs") as db:
+    db.insert("4", [0.3, 0.3, 0.3], metadata={"title": "four"})
+    for match in db.search([0.1, 0.2, 0.3], top_k=2):
+        print(match.id, match.score, match.metadata)`,
   },
 ];
 
@@ -112,11 +106,11 @@ export function CtaSection() {
           </div>
           <div role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} className="pt-5">
             <p className="text-[0.88rem] leading-relaxed text-ink-soft">{tab.note}</p>
-            <div className="relative mt-4 rounded-xl bg-navy-950 shadow-[0_30px_60px_-30px_rgba(7,11,26,0.55)]">
-              <div className="absolute top-2 right-2">
-                <CopyButton text={tab.code} dark />
+            <div className="mt-4 overflow-hidden rounded-xl bg-navy-950 shadow-[0_30px_60px_-30px_rgba(7,11,26,0.55)]">
+              <div className="flex justify-end border-b border-white/10 px-3 py-2">
+                <CopyButton key={tab.id} text={tab.code} dark />
               </div>
-              <pre className="overflow-x-auto p-5 pr-12 font-mono-ui text-[0.8rem] leading-relaxed text-white/85">{tab.code}</pre>
+              <pre className="overflow-x-auto p-4 font-mono-ui text-[0.8rem] leading-relaxed text-white/85 sm:p-5"><code>{tab.code}</code></pre>
             </div>
           </div>
         </div>

@@ -4,13 +4,13 @@ import { REPO_URL } from "@/lib/site";
 
 const PARTS = [
   { name: "Fast similarity search", what: "Finds the closest matches without checking every item.", live: true, doc: "search" },
-  { name: "Crash-safe writes", what: "Once it says OK, your data survives a crash or power cut.", live: true, doc: "durability" },
+  { name: "Crash-safe writes", what: "With synchronous writes, NuclaDB flushes its log to disk before acknowledging.", live: true, doc: "durability" },
   { name: "Quick restarts", what: "Reloads from a saved file instead of starting over.", live: true, doc: "restarts" },
   { name: "Many apps, one server", what: "Each app gets its own space, key and limits.", live: true, doc: "tenants" },
-  { name: "Works from any language", what: "gRPC, REST, a CLI and a Python client.", live: true, doc: "api" },
+  { name: "Works from any language", what: "gRPC, REST, a CLI, and clients for Go, Python and TypeScript.", live: true, doc: "api" },
   { name: "Memory for AI agents", what: "Lets Claude and other agents save and search notes.", live: true, doc: "mcp", site: "/docs/mcp" },
-  { name: "Compression", what: "Under half the memory at a million items, with slower searches.", live: true, doc: "compression" },
-  { name: "Multiple machines", what: "Splits each collection across servers and keeps a second copy.", live: true, doc: "cluster" },
+  { name: "Compression", what: "On SIFT-1M, SQ8 uses about half the memory at similar recall and speed. PQ saves more memory and searches more slowly.", live: true, doc: "compression" },
+  { name: "Multiple machines", what: "Replicates shards across servers. Cluster testing to date used multiple processes on one machine.", live: true, doc: "cluster" },
 ];
 
 export function ProductSection() {

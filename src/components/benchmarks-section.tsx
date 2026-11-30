@@ -136,14 +136,14 @@ export function BenchmarksSection() {
     <section id="benchmarks" className="bg-cream pt-20">
       <div className="mx-auto max-w-6xl px-6">
         <SectionHeader title="Against Qdrant, on the same machine">
-          <p>SIFT-1M: 1,000,000 items, 10,000 searches, median of 5 runs, measured 2026-11-28. Hover the bars for numbers.</p>
+          <p>SIFT-1M on Apple M4: one sequential gRPC client, 1,000,000 vectors, 10,000 queries, Qdrant 1.19, and five measured runs. Measured 2026-11-28. Hover the bars for numbers.</p>
         </SectionHeader>
 
         <div ref={ref} className="mt-10 grid grid-cols-3 divide-x divide-ink/15 border-y-2 border-ink">
           {[
             { to: 2.3, fmt: (v: number) => `${v.toFixed(1)}×`, label: "up to, searches per second at the same recall" },
             { to: 1.6, fmt: (v: number) => `${v.toFixed(1)}×`, label: "faster index build" },
-            { to: 1.6, fmt: (v: number) => `${v.toFixed(1)}×`, label: "less RSS with -index sq8" },
+            { to: 1.6, fmt: (v: number) => `${v.toFixed(1)}×`, label: "Qdrant RSS relative to NuclaDB SQ8" },
           ].map((s) => (
             <div key={s.label} className="px-3 py-6 first:pl-0 sm:px-8 sm:first:pl-0">
               <p className="font-mono-ui text-[1.5rem] leading-none font-medium tracking-[-0.03em] text-teal tabular-nums sm:text-[4rem]">
@@ -157,10 +157,10 @@ export function BenchmarksSection() {
         <div className="mt-10 rounded-2xl border border-cream-line bg-[#f8f0dc] p-5 sm:p-8">
           <Bars run={seen} />
           <p className="mt-6 max-w-2xl text-[0.85rem] leading-relaxed text-ink-faint">
-            NuclaDB answers 1.6 to 2.3 times more searches per second at every effort, with
-            the same answers right. With full vectors in memory it uses more RAM than Qdrant;
-            the sq8 index keeps them in a file and drops RSS to about 440 MB, at the same
-            recall and speed. Qdrant&apos;s footprint, without file pages, is still smaller.{" "}
+            NuclaDB serves 1.6 to 2.3 times as many queries per second at comparable recall.
+            SQ8 uses about half the memory of NuclaDB’s default index at similar recall
+            and speed. Qdrant has a smaller memory footprint, and its int8 search is faster
+            than SQ8 on small collections at high ef.{" "}
             <Link href="/docs/design-decisions/hnsw-ef-tuning" className="text-ink-soft underline decoration-ink/25 underline-offset-4 hover:text-ink">
               How effort works
             </Link>

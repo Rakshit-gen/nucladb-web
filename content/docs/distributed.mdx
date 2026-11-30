@@ -5,12 +5,14 @@ description: Sharding, replica-confirmed writes, failover, joining and leaving w
 
 `nucladbd` has a cluster mode that splits every tenant into shards and keeps more than one copy of each on different servers. Servers talk to each other over mutual TLS. Every shard is a full copy of the single-node write path (WAL, then HNSW, then snapshot), built on the [engine](/docs/architecture).
 
+Cluster testing to date used multiple server processes on one machine. Set the shard count when creating the cluster.
+
 ## How it works
 
-- **Writes** go to the server leading the shard. It streams its WAL to the shard's other copies and, by default (`-write-ack=replica`), only confirms the write once one of them has it on disk.
+- **Writes** go to the server leading the shard. It streams its WAL to the shard's other copies and, by default (`-write-ack=replica`), confirms the write after a replica has it on disk and Raft records the shard commit.
 - **Searches** go to every shard at once. Each returns its own top K, and the server that took the call merges them.
 - **Placement** is agreed with Raft: which servers exist, who leads each shard, the tenants, and issued API keys. A consistent hash ring over the live servers picks each shard's copies, so every server computes the same answer.
-- **When a server stops answering**, the copy that has applied the most of its WAL takes over each shard it led, after 3 missed health checks. If it stays down for 30 seconds, its shards are copied to other servers.
+- **When a server stops answering**, failover selects a replica that covers the shard’s committed progress. The cluster can copy shards to other servers if the original server stays down.
 - **Servers join and leave while running.** The Raft leader copies a shard to its new server before moving leadership or dropping an old copy, and holds writes to that shard for the moment leadership moves.
 
 ## The packages
@@ -22,6 +24,10 @@ description: Sharding, replica-confirmed writes, failover, joining and leaving w
 - **`internal/cluster/replication`**: streams a shard leader's WAL to its copies outside Raft, for write latency. A copy that is too far behind, or has diverged, gets a snapshot first. Copies report how far they've got, which is what replica-confirmed writes wait on.
 - **`internal/cluster/health`**: only the Raft leader probes liveness, so servers can't reach different verdicts about who is down.
 - **`internal/cluster/clustertls`**: the cluster CA and node certificates (TLS 1.3, both sides verified).
+
+## Upgrading from v0.5.3 to v0.5.4
+
+Stop all members and take a coordinated checkpoint before upgrading. Upgrade every member together. For rollback, restore that checkpoint with the old binaries. See the [deployment guide](https://github.com/Rakshit-gen/NuclaDB/blob/main/docs/deploy.md#cluster-checkpoint).
 
 ## Running a cluster
 
