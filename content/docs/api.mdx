@@ -25,7 +25,9 @@ Default port `:8080`.
 | `GET` | `/v1/keys` | ListKeys (admin) |
 | `DELETE` | `/v1/keys/{id}` | RevokeKey (admin) |
 | `GET` | `/backup` | tar of every tenant, streamed while serving (admin) |
-| `GET` | `/healthz` | 204 when the server is up, no key needed |
+| `GET` | `/livez` | Process liveness, no key needed |
+| `GET` | `/readyz` | Startup and cluster routing readiness, no key needed |
+| `GET` | `/healthz` | Server health, returns 503 for known tenant damage |
 | `GET` | `/metrics` | Prometheus metrics (admin when keys are on) |
 | `GET` | `/docs` | CLI documentation page (embedded static HTML) |
 
@@ -97,6 +99,18 @@ Vector ids are decimal `uint64` strings.
 {"count":2}
 ```
 
+### Conditional upserts
+
+Read the current record with `GET /v1/vectors/{id}`. Copy its `sequence` into the numeric `if_sequence` field of a `POST /v1/vectors` request with the updated values.
+
+```json
+{"id":"2","values":[0,1,0,0],"if_sequence":42}
+```
+
+Here `42` is an example. If another write changes the tenant sequence on the owning shard, the server returns HTTP 409 or gRPC `ABORTED`. Read again before deciding how to proceed.
+
+For a failed cluster batch, REST returns `batch_outcome` and gRPC attaches `ErrorInfo` with reason `BATCH_UPSERT_INCOMPLETE` and domain `nucladb`. The counts are `confirmed`, `not_started`, and `unknown`. When present, `confirmed_indices` and `not_started_indices` list zero-based positions or inclusive ranges such as `0,2-4`. Read back unknown items before retrying them.
+
 ### Search
 
 ```jsonc
@@ -112,7 +126,7 @@ Vector ids are decimal `uint64` strings.
 {"matches":[{"id":"2","score":2,"metadata":{"team":"infra","year":"2025"}}]}
 ```
 
-`where` clauses all have to match. Ops: `eq`, `ne`, `in`, `not_in` (these two take `values`), `gt`, `gte`, `lt`, `lte` (compared as numbers; a non-number never matches) and `exists`. A filter that matches at most `-exact-filter-limit` vectors (4096 by default) is answered by scoring every match exactly, so a selective filter still returns a full top-k.
+`where` clauses all have to match. Ops: `eq`, `ne`, `in`, `not_in` (these two take `values`), `gt`, `gte`, `lt`, `lte` (compared as numbers; a non-number never matches) and `exists`. For the default HNSW index, a filter matching at most `-exact-filter-limit` vectors (4096 by default) and at most half the tenant can use an exact scan of those matches. See the [feature guide](/docs/features#search) for more ways to search.
 
 <Callout type="warn" title="Errors">
   `{"error": "<message>"}`, with the HTTP status mapped from the gRPC status code: `InvalidArgument` → 400, `Unauthenticated` → 401, `PermissionDenied` → 403, `NotFound` → 404, `AlreadyExists` → 409, `ResourceExhausted` → 429, else 500.

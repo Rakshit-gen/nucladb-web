@@ -1,0 +1,52 @@
+---
+title: Feature Guide
+description: Short examples for search, compression, tenant keys, and running NuclaDB.
+---
+
+## Search
+
+Start with the [quickstart](/docs/quickstart). The examples below use a separate tenant called `recipes`. The first insert creates it if you have admin access.
+
+```sh
+nucladb-cli insert 1 0.1,0.2,0.3 category=dinner -tenant recipes \
+  -text "quick pasta" -sparse 3:1.5,9:0.5 -named title=1,0
+
+nucladb-cli search 0.1,0.2,0.3 -tenant recipes -where category:eq:dinner
+nucladb-cli search -text pasta -tenant recipes
+nucladb-cli search -sparse 3:1,9:1 -tenant recipes
+nucladb-cli search 0.1,0.2,0.3 -text pasta -tenant recipes
+nucladb-cli search 1,0 -vector-name title -tenant recipes
+```
+
+| If you want to… | Use |
+|---|---|
+| Find similar embeddings | Pass a dense vector. Raise `-ef` to search more of the HNSW graph. |
+| Restrict results | Use `-where` for typed filters such as `year:gte:2024`. |
+| Match words | Save text with `-text` and search with `-text` for BM25 ranking. |
+| Use sparse embeddings | Save and query positive weights with `-sparse`. |
+| Combine search signals | Pass dense, text, or sparse queries together. NuclaDB combines their ranks. |
+| Search a title or image embedding | Store it with `-named` and select it with `-vector-name`. |
+| Limit repeats from one source | Use `-group-by source -group-size 1`. |
+| Skip distant matches | Set `-max-score`. Lower scores are better. |
+
+## Save memory
+
+Start a server with `nucladbd -index sq8 -data-dir ./sq8-data` for new tenants. Use `pq` in place of `sq8` to compress further at the cost of search speed. Keep the existing data directory when restarting a server. See [compression details](https://github.com/Rakshit-gen/NuclaDB/blob/main/docs/features/compression.md).
+
+## Give each app its own tenant
+
+Create a tenant with its own dimension, distance metric and quotas. Issue it a scoped key and pass that key as `NUCLADB_API_KEY` in the app. See the [CLI commands](/docs/cli) and [TLS setup](/docs/api#auth-and-tls). In a cluster, issued-key changes are applied in Raft log order.
+
+## Protect writes
+
+Synchronous writes flush to disk before the server acknowledges them. Snapshots speed up restart. The default cluster mode also waits for a durable replica and a Raft commit. Use [conditional upserts and batch outcomes](/docs/api#conditional-upserts) to reconcile uncertain writes.
+
+## Run and recover a server
+
+- Probe `/livez` for process liveness and `/readyz` before routing traffic. Known tenant damage makes readiness return HTTP 503.
+- Use `/metrics` for Prometheus, including `nucladb_write_stage_seconds` for the cluster write stages. See [server flags](https://github.com/Rakshit-gen/NuclaDB/blob/main/docs/server.md#tracing-and-metrics) for OpenTelemetry.
+- Set `-expensive-search-limit` to cap concurrent costly local searches, including keyword, sparse, high-effort and large top-k queries. The default uses half of Go's CPU parallelism with a minimum of one. [Measured settings](/docs/benchmarks#query-isolation).
+- Save a single-node backup with `curl -H "Authorization: Bearer $NUCLADB_API_KEY" http://localhost:8080/backup -o backup.tar`. Extract it into an empty data directory to restore. The archive manifest records tenant snapshot sequences and whether local issued keys are included.
+- Use a [coordinated checkpoint](/docs/distributed#backup-and-restore) for cluster recovery and rollback.
+
+Use the [CLI](/docs/cli), [REST or gRPC](/docs/api), or the Go, Python and TypeScript clients. For AI agents, see [MCP memory](/docs/mcp).

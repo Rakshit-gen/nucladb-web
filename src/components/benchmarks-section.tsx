@@ -167,7 +167,12 @@ export function BenchmarksSection() {
           </p>
         </div>
 
-        <details className="group mt-10">
+        <p className="mt-6 text-sm text-ink-soft">
+          Newer local tests cover durable cluster writes, query isolation under load, checkpoint recovery and filtered RAG.{" "}
+          <Link href="/docs/benchmarks" className="font-medium text-teal underline underline-offset-4">See the latest measurements</Link>
+        </p>
+
+        <details className="group mt-6">
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-ink/25 px-4 py-2 text-[0.88rem] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-cream">
             All the numbers
             <span aria-hidden="true" className="transition-transform group-open:rotate-180">↓</span>

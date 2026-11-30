@@ -29,6 +29,17 @@ Cluster testing to date used multiple server processes on one machine. Set the s
 
 Stop all members and take a coordinated checkpoint before upgrading. Upgrade every member together. For rollback, restore that checkpoint with the old binaries. See the [deployment guide](https://github.com/Rakshit-gen/NuclaDB/blob/main/docs/deploy.md#cluster-checkpoint).
 
+## Backup and restore
+
+Pause client writes, verify the expected data, then shut down all members. Mount their data directories on one machine and run these commands from the NuclaDB source checkout with Python 3.12 or later.
+
+```sh
+python3 test/cluster/checkpoint.py backup /backup/run1 n0=/data/n0 n1=/data/n1 n2=/data/n2
+python3 test/cluster/checkpoint.py restore /backup/run1 n0=/restore/n0 n1=/restore/n1 n2=/restore/n2
+```
+
+The checkpoint includes shard data, Raft state and issued keys. Restart with each member's original identity, peer addresses, certificates and flags. Check `/readyz`, read back expected records and authenticate with a restored key before sending traffic.
+
 ## Running a cluster
 
 Make a certificate for each server from one cluster CA. The first run creates `ca.pem` and `ca-key.pem`; keep the CA key off the servers.

@@ -1,4 +1,4 @@
 {
   "title": "Docs",
-  "pages": ["index", "quickstart", "architecture", "api", "cli", "mcp", "distributed", "design-decisions"]
+  "pages": ["index", "quickstart", "features", "benchmarks", "architecture", "api", "cli", "mcp", "distributed", "design-decisions"]
 }
