@@ -16,16 +16,11 @@ const LINKS = [
 ];
 
 // Tracks which landing-page section is in the middle of the screen, so the
-// nav can mark it, and whether the page has scrolled past the top.
-function useScrollState() {
-  const [scrolled, setScrolled] = useState(false);
+// nav can mark it.
+function useActiveSection() {
   const [active, setActive] = useState("");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const sections = LINKS.flatMap((l) => {
       const el = l.href.startsWith("/#") ? document.getElementById(l.href.slice(2)) : null;
       return el ? [el] : [];
@@ -40,13 +35,10 @@ function useScrollState() {
       { rootMargin: "-45% 0px -50% 0px" },
     );
     sections.forEach((el) => observer.observe(el));
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
-  return { scrolled, active };
+  return active;
 }
 
 function Logo() {
@@ -60,7 +52,7 @@ function Logo() {
 
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const { scrolled, active } = useScrollState();
+  const active = useActiveSection();
 
   useEffect(() => {
     if (!open) return;
@@ -70,16 +62,10 @@ export function Nav() {
   }, [open]);
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
-        scrolled || open
-          ? "border-white/[0.08] bg-navy-950/85 backdrop-blur-md"
-          : "border-transparent bg-transparent"
-      }`}
-    >
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-navy-950">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Logo />
-        <nav className="hidden items-center gap-7 font-mono-ui text-[0.78rem] uppercase tracking-wider text-white/60 md:flex">
+        <nav className="hidden items-center gap-7 font-mono-ui text-[0.78rem] uppercase tracking-wider text-white/85 md:flex">
           {LINKS.map((l) => {
             const current = active !== "" && l.href === `/#${active}`;
             return (
@@ -122,14 +108,14 @@ export function Nav() {
       </div>
 
       {open && (
-        <nav className="border-t border-white/[0.06] bg-navy-950/95 px-6 py-4 backdrop-blur-md md:hidden">
+        <nav className="border-t border-white/10 px-6 py-4 md:hidden">
           <div className="flex flex-col gap-1">
             {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-3 font-mono-ui text-[0.85rem] uppercase tracking-wider text-white/70 transition-colors hover:bg-white/5 hover:text-white"
+                className="rounded-lg px-3 py-3 font-mono-ui text-[0.85rem] uppercase tracking-wider text-white/85 transition-colors hover:bg-white/5 hover:text-white"
               >
                 {l.label}
               </Link>
@@ -139,7 +125,7 @@ export function Nav() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-3 py-3 font-mono-ui text-[0.85rem] uppercase tracking-wider text-white/70 transition-colors hover:bg-white/5 hover:text-white sm:hidden"
+              className="flex items-center gap-2 rounded-lg px-3 py-3 font-mono-ui text-[0.85rem] uppercase tracking-wider text-white/85 transition-colors hover:bg-white/5 hover:text-white sm:hidden"
             >
               <GithubIcon size={14} />
               View source
