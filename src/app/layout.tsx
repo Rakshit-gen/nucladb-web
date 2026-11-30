@@ -18,27 +18,36 @@ const mono = IBM_Plex_Mono({
 
 const siteUrl = "https://nucladb-web.vercel.app";
 
+const shareTitle = "NuclaDB — Fast search. Durable storage.";
+const shareDescription =
+  "An open-source vector database with HNSW search, crash-safe storage, and Raft replication.";
+const shareImage = {
+  url: "/nucladb-social.png",
+  width: 1200,
+  height: 630,
+  alt: "NuclaDB. Fast search. Durable storage. A diagram highlights a query point and its three nearest neighbors.",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "NuclaDB: Not a wrapper around Qdrant. The thing Qdrant is made of.",
+    default: shareTitle,
     template: "%s · NuclaDB",
   },
-  description:
-    "An open-source vector database written in Go: HNSW search, a crash-safe write-ahead log, mmap snapshots and per-tenant API keys, benchmarked against Qdrant.",
+  description: shareDescription,
   openGraph: {
-    title: "NuclaDB: the thing vector databases are made of",
-    description:
-      "HNSW, product quantization, WAL durability, multi-tenancy, and a Raft-coordinated cluster, built from scratch in Go and benchmarked head-to-head against Qdrant.",
+    title: shareTitle,
+    description: shareDescription,
     url: siteUrl,
     siteName: "NuclaDB",
     type: "website",
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
-    title: "NuclaDB: the thing vector databases are made of",
-    description:
-      "A vector search engine built from scratch in Go, benchmarked head-to-head against Qdrant, including where it loses.",
+    title: shareTitle,
+    description: shareDescription,
+    images: [shareImage],
   },
   icons: {
     icon: "/favicon.svg",
