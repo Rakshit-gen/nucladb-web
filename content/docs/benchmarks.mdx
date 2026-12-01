@@ -18,27 +18,26 @@ See the [full comparison](https://github.com/Rakshit-gen/NuclaDB/blob/main/docs/
 
 ## Google Cloud cluster
 
-On December 1, 2026, we compared NuclaDB before and after its cluster
-search and replicated write optimizations. The benchmark used three
-n2-standard-4 server VMs and a separate client VM. The cluster used TLS, 8 shards, 2 copies and replica-acknowledged writes.
-Each of two rounds used 20,000 128-dimensional vectors.
+Measured December 1, 2026 on three n2-standard-4 server VMs and a separate
+client VM. The cluster used TLS, 8 shards, 2 copies and
+replica-acknowledged writes. Each of two rounds used 20,000
+128-dimensional vectors.
 
-| Workload | Baseline | Optimized build |
-|---|---:|---:|
-| Unfiltered search, 32 clients | 2,113–2,195 queries/s | 3,236–3,256 queries/s |
-| Unfiltered search p99, 32 clients | 32–35 ms | 20–21 ms |
-| Replicated writes, 12 writers | 717–755 writes/s | 844–846 writes/s |
-| Replicated writes, 48 writers | 1,239–1,268 writes/s | 1,700–1,707 writes/s |
+| Workload | NuclaDB result |
+|---|---:|
+| Unfiltered search throughput, 32 clients | 3,236–3,256 queries/s |
+| Unfiltered search p99 latency, 32 clients | 20–21 ms |
+| Replicated write throughput, 12 writers | 844–846 writes/s |
+| Replicated write throughput, 48 writers | 1,700–1,707 writes/s |
 
-Search recall@10 was 96.5–96.7% across builds. After killing and restarting
-one node during writes, all 35,932 writes acknowledged by the optimized build
-were readable on all three nodes.
+After one node was killed and restarted during writes, all 35,932
+acknowledged writes were readable on all three nodes.
+[Workload and full results](https://github.com/Rakshit-gen/NuclaDB/blob/5e9530ddaeddd945a90a7a42334c0de0c901e52c/bench/results-perf-targets.md).
 
-A standalone SIFT-1M run on the client VM at `ef=50` measured 2,064
-queries/s and 810.4 MB search RSS for the optimized build, compared
-with 1,689 queries/s and 865.5 MB on the baseline. Both achieved about 95.5% recall@10.
-Qdrant 1.20.3 reached 1,871 queries/s and 715.0 MB RSS at 95.54% recall@10
-in the same run. [Workload and full results](https://github.com/Rakshit-gen/NuclaDB/blob/5e9530ddaeddd945a90a7a42334c0de0c901e52c/bench/results-perf-targets.md).
+## Standalone SIFT-1M on Google Cloud
+
+On a single n2-standard-4 VM at `ef=50`, NuclaDB served **2,064 queries/s**
+at **95.51% recall@10**, with **0.59 ms p95 latency** and **810.4 MB search RSS**.
 
 ## Durable writes
 
