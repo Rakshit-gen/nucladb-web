@@ -1,0 +1,16 @@
+---
+title: Sharing replica commits across concurrent writes
+description: Commit one verified WAL prefix for concurrent operations while keeping the same durability guarantee.
+---
+
+With replica acknowledgements, a write completes after a replica durably applies it and Raft records the tenant's committed progress on that shard. That progress is a WAL sequence number. A replica that has a verified prefix through sequence 120 also has the writes at sequences 118 and 119, so operations covered by one prefix can share the same commit.
+
+## Confirm the prefix once
+
+Concurrent operations for the same tenant on a shard can share a confirmation round. The round checks that a replica holds the sampled prefix and proposes a Raft commit with the shard's leader identity and epoch. A successful commit proves that the shard leader still held authority for that epoch after the write. An operation whose sequence falls beyond the sampled prefix needs a later round.
+
+This saves replica probes and Raft work when operations overlap. It still takes a durable replica and a valid commit to acknowledge a changed write. With a single writer and no overlapping operations, there is little work to share.
+
+## Test throughput and recovery together
+
+On three Google Cloud server VMs with a separate client, NuclaDB sustained 844–846 replicated writes/s with 12 writers and 1,700–1,707 with 48. Those runs include other performance changes. In a separate run that killed and restarted one server during writes, all 35,932 acknowledged writes were readable on all three nodes. [Cloud benchmark setup and results](/docs/benchmarks#google-cloud-cluster)

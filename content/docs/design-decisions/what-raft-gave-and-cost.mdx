@@ -27,4 +27,4 @@ With the default `-write-ack=replica`, a replica durably applies the write and R
 
 Scatter-gather query routing (every search fans out to every shard), plus the network hops of a distributed system, show up directly in QPS: a 3-node cluster on one machine answers 60% (at ef=200) to 75% (at ef=20) fewer searches per second than one server on identical query workloads. Recall holds up: 0.973 vs. 0.927 at ef=10, and 1.000 from ef=50 up. See [the full cluster benchmark](/docs/distributed#cost-of-sharding-measured) for the complete table.
 
-Cluster fault tests to date use multiple server processes on one machine.
+See the [separate-VM cluster results](/docs/benchmarks#google-cloud-cluster) for throughput and a write-recovery test across three servers.

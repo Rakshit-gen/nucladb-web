@@ -1,0 +1,16 @@
+---
+title: Keeping HNSW recovery parallel
+description: Repair graph layers before concurrent backlink updates so recovery and live batches share a safe insert path.
+---
+
+WAL replay and live batch inserts both update the HNSW graph. Workers can build backlinks in parallel once the graph has allocated the layers they need. An upsert that drew a lower level could drop a layer that still had incoming links. Deleting all reachable nodes could also leave a replacement entry point below the graph's recorded maximum level. The next batch could then try to allocate a missing layer from multiple workers, triggering a concurrent map access crash.
+
+## Allocate layers before workers start
+
+Upserts preserve a node's existing layers, and a replacement entry point gets every layer through the recorded maximum. Batch insertion fills in missing layers serially before launching the backlink workers. Snapshot restore also repairs the entry point, so snapshots written by older builds can use the same parallel insert path after recovery.
+
+The serial step handles graph structure. Workers still update backlinks in parallel once that structure is ready. This keeps the part of insertion that benefits from concurrency while giving the shared layer map a single writer.
+
+## Verify recovered data and search
+
+The recovery test mixed inserts, upserts, deletes, and metadata updates with frequent snapshots, then killed the server during writes. Across 288 verified restarts, it found zero lost acknowledged writes and zero misses when searching for recovered vectors. Another 60 restarts under the race detector reported no races or lost writes. [Recovery tests and measurements](https://github.com/Rakshit-gen/NuclaDB/blob/fe340338186ca182b763647ab3b2aa1e62888d50/bench/results-recovery-fix.md)

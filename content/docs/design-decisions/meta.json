@@ -4,6 +4,9 @@
     "wal-then-snapshot",
     "hnsw-ef-tuning",
     "product-quantization-cost",
-    "what-raft-gave-and-cost"
+    "what-raft-gave-and-cost",
+    "parallel-hnsw-recovery",
+    "shared-replica-commits",
+    "cluster-read-coordination"
   ]
 }

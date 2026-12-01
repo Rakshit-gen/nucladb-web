@@ -1,0 +1,16 @@
+---
+title: Confirming shard leadership without a Raft barrier on every read
+description: Share leadership checks across overlapping reads and wait for committed state to apply in memory.
+---
+
+A cluster search fans out to every shard. Each shard has to confirm that its leader can serve the read and that the relevant committed state is visible locally. A Raft barrier provides that guarantee by appending a log entry and waiting for it to apply. Doing this on a busy path adds replicated log writes and disk syncs.
+
+## Verify leadership and wait for apply
+
+The Raft node verifies leadership with its peers, samples the commit index, and checks that the state machine has applied the required commands in the current term. It can wait for application in memory when a current-term commit is available. If the check cannot establish that state or the wait reaches 50 ms, it falls back to the barrier.
+
+Reads on a shard can also share the read gate and a leadership check that started after they arrived. Writes still take the gate exclusively. A read that could observe an unconfirmed write must wait for confirmation or return a retryable error.
+
+## What still limits a search
+
+The separate-VM cluster sustained 3,236–3,256 unfiltered queries/s at 32 clients, with 20–21 ms p99. Those results also include SIMD distance calculations and more even shard-leader placement. Leadership verification still needs a network round trip. A search still waits for the slowest shard that participates in the query. [Cloud benchmark setup and results](/docs/benchmarks#google-cloud-cluster)

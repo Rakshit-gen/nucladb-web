@@ -3,6 +3,18 @@ import { SectionHeader } from "./section-header";
 
 const WRITEUPS = [
   {
+    slug: "parallel-hnsw-recovery",
+    title: "Keeping HNSW recovery parallel",
+  },
+  {
+    slug: "shared-replica-commits",
+    title: "Sharing replica commits across concurrent writes",
+  },
+  {
+    slug: "cluster-read-coordination",
+    title: "Confirming shard leadership without a Raft barrier on every read",
+  },
+  {
     slug: "wal-then-snapshot",
     title: "Why WAL-then-snapshot, and what it costs",
   },
