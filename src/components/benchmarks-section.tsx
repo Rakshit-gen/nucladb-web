@@ -168,7 +168,7 @@ export function BenchmarksSection() {
         </div>
 
         <p className="mt-6 text-sm text-ink-soft">
-          On three separate Google Cloud VMs, the PR #27 cluster reached 3,256 searches/s at 32 clients (20–21 ms p99) and 1,707 replicated writes/s at 48 writers.{" "}
+          On three separate Google Cloud VMs, NuclaDB reached 3,256 searches/s at 32 clients (20–21 ms p99) and 1,707 replicated writes/s at 48 writers.{" "}
           <Link href="/docs/benchmarks#google-cloud-cluster" className="font-medium text-teal underline underline-offset-4">See the cloud benchmark</Link>
         </p>
 
