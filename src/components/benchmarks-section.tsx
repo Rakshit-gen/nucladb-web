@@ -168,8 +168,8 @@ export function BenchmarksSection() {
         </div>
 
         <p className="mt-6 text-sm text-ink-soft">
-          Newer local tests cover durable cluster writes, query isolation under load, checkpoint recovery and filtered RAG.{" "}
-          <Link href="/docs/benchmarks" className="font-medium text-teal underline underline-offset-4">See the latest measurements</Link>
+          On three separate Google Cloud VMs, the PR #27 cluster reached 3,256 searches/s at 32 clients (20–21 ms p99) and 1,707 replicated writes/s at 48 writers.{" "}
+          <Link href="/docs/benchmarks#google-cloud-cluster" className="font-medium text-teal underline underline-offset-4">See the cloud benchmark</Link>
         </p>
 
         <details className="group mt-6">
