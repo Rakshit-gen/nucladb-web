@@ -3,6 +3,14 @@ import { SectionHeader } from "./section-header";
 
 const WRITEUPS = [
   {
+    slug: "shard-read-leases",
+    title: "Serving cluster reads under a lease",
+  },
+  {
+    slug: "small-insert-groups",
+    title: "Searching small insert groups in parallel",
+  },
+  {
     slug: "parallel-hnsw-recovery",
     title: "Keeping HNSW recovery parallel",
   },

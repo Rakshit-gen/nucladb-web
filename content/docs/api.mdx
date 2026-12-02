@@ -235,7 +235,11 @@ The standard gRPC health-checking protocol (`grpc.health.v1.Health/Check`) is al
 | `-max-message-bytes` | `67108864` | largest gRPC message or REST body accepted |
 | `-exact-filter-limit` | `4096` | filters matching at most this many vectors are scored exactly |
 | `-tenant-idle-timeout` | `30m` | close tenants unused for this long (0 keeps them open) |
-| `-index` | `hnsw` | index for tenants created without their own: `hnsw`, or `pq` (compressed codes, no graph; cosine or l2 only) |
+| `-index` | `hnsw` | index for tenants created without their own: `hnsw`, `sq8` (graph searched on 8-bit codes, full vectors in a file), or `pq` (compressed codes, no graph); sq8 and pq take cosine or l2 only |
+| `-max-dim` | `8192` | largest vector dimension a tenant may be created with |
+| `-fsync-interval` | `10ms` | how often tenants created with `fsync=interval` flush their log |
+| `-expensive-search-limit` | half the CPUs | concurrent expensive local searches (at least 1) |
+| `-require-tenant` | | refuse data calls with an empty `tenant_id` instead of using `default` |
 | `-api-keys` | | JSON file of API keys |
 | `-allow-unauthenticated` | | allow listening on a non-loopback address without any key |
 | `-tls-cert` / `-tls-key` | | serve gRPC and REST over TLS |

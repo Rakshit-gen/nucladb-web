@@ -1,0 +1,25 @@
+---
+title: Serving cluster reads under a lease
+description: Skip the Raft leadership check on most reads, and make a new leader wait long enough that no old lease can miss its writes.
+---
+
+Every cluster read used to ask the Raft leader to confirm shard leadership: a network round trip and a quorum check on every shard of every query. In v1.1.0 a successful check gives the shard leader a 200 ms read lease, and reads inside it skip the check. Writes still take the full check.
+
+## Why the new leader waits
+
+The lease is timed from when the check was sent, not when the answer came back, so a slow reply can't stretch it. A node that starts leading a shard holds its writes for 400 ms, twice the lease, so any lease the old leader still holds has run out before a write it can't see is acknowledged.
+
+The wait applies twice: when a write is admitted and again before it is acknowledged. A review found the gap that forced the second one. A write admitted while a node led could finish after leadership moved away and came back, through a commit at the newer epoch, with no wait in between. Now it waits at acknowledgement too.
+
+## Clocks
+
+The lease has to hold on both the monotonic and the wall clock. Go's monotonic clock stops while a machine sleeps or a VM is paused, so a node that slept could otherwise wake up still trusting its lease. The design assumes server clocks run at most 2x apart. It doesn't cover a sleep during which the wall clock is also set back.
+
+## How it was checked
+
+- A TLA+ model in `spec/tla` covers handover, admission, apply, replication, commit, acknowledgement, reads and machine sleep as separate steps. Five deliberately broken versions (wait equal to the lease, no wait, no wait at acknowledgement, monotonic clock only, promoting a replica that lacks committed writes) each produce a counterexample. The real one shows no violation in 300,000 random behaviors up to 40 steps. A full search doesn't finish, so this is not a proof. CI runs all six.
+- Go tests fail when either wait is removed, and a Porcupine history across an unplanned failover stays linearizable.
+
+## What it bought and cost
+
+On a 3-node laptop cluster (SIFT-small, 4 shards, 2 copies, one client), cluster search rose from 1,893 to 2,712 queries/s at ef 10 and from 895 to 1,507 at ef 200, with recall unchanged. The cost: right after a shard changes leader, writes to it can wait up to 400 ms. [Measurements and verification notes](https://github.com/Rakshit-gen/NuclaDB/blob/main/bench/results-read-lease.md)

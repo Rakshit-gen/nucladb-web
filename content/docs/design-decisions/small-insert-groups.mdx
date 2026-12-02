@@ -1,0 +1,16 @@
+---
+title: Searching small insert groups in parallel
+description: Lower the size at which a group commit's neighbor searches run on every core.
+---
+
+Concurrent single-vector inserts already share one WAL fsync (group commit). After the fsync, the group goes into the HNSW graph: each new vector searches for its neighbors, then gets linked in. Writers to one graph run one at a time, so this step is on the write path.
+
+## The threshold was too high
+
+The batch inserter searched a chunk's neighbors in parallel only from 2×GOMAXPROCS vectors up, 20 on a 10-core machine. A group commit from a handful of clients is smaller than that, so its searches ran one after another. At 32 clients the graph step took 4.5 ms per group against 3.2 ms for the fsync it follows, so the graph, not the disk, set the pace.
+
+Since v1.1.0, groups of 4 or more search in parallel. The searches are read-only and nothing else can change the graph while the writer holds its lock, so running them at once is safe. Vectors in the same chunk can't find each other through the graph, so each one is also compared directly with the earlier ones in its chunk. Linking still happens one vector at a time.
+
+## Result
+
+Durable single-vector inserts rose 23% at 8 concurrent clients and 52% at 32 on an Apple M4, with recall unchanged. Searches still wait only for the short linking step, not the neighbor search.

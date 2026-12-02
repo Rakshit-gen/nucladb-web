@@ -7,6 +7,8 @@
     "what-raft-gave-and-cost",
     "parallel-hnsw-recovery",
     "shared-replica-commits",
-    "cluster-read-coordination"
+    "cluster-read-coordination",
+    "shard-read-leases",
+    "small-insert-groups"
   ]
 }

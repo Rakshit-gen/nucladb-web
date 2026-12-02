@@ -3,7 +3,7 @@ title: CLI Reference
 description: Every nucladb-cli command, with real recorded output.
 ---
 
-Commands include `import`, `ping`, `create-tenant`, `tenants`, `set-quota`, `delete-tenant`, `insert`, `batch-upsert`, `get`, `update-metadata`, `list`, `count`, `search`, `delete`, plus `quickstart` (scripted demo), shell completion, and a `-json` output flag.
+Commands: `insert`, `import`, `search`, `get`, `delete`, `update-metadata`, `list`, `count`, `tenants`, `create-tenant`, `set-quota`, `delete-tenant`, `create-key`, `keys`, `revoke-key`, `ping`, `version`, `quickstart` (scripted demo) and shell `completion`. Add `-json` to any command for machine-readable output, and `-h` after a command for its flags.
 
 **Connecting**: talks to `localhost:9090` by default; override via the `NUCLADB_ADDR` env var. For a server run with `-api-keys`, set `NUCLADB_API_KEY`; set `NUCLADB_TLS=1` if it serves TLS, or `NUCLADB_CA=ca.pem` to trust your own CA instead of the system's (a cluster's certificates need this).
 
@@ -12,7 +12,7 @@ Commands include `import`, `ping`, `create-tenant`, `tenants`, `set-quota`, `del
 ## Install + quickstart
 
 ```sh
-v=v0.5.4
+v=v1.1.0
 curl -fsSL "https://raw.githubusercontent.com/Rakshit-gen/NuclaDB/$v/install.sh" | NUCLADB_VERSION=$v sh
 nucladb-cli quickstart
 ```
@@ -30,83 +30,117 @@ nucladb-cli search 0.1,0.2,0.3 -tenant docs -k 2
 
 ## Multi-tenancy + filtering
 
-A real recorded session, showing tenant isolation: the same id (`1`) exists independently under `default` and `acme`, with completely different data and no collision.
+A real recorded session (server started with `-dim 4 -metric l2`), showing tenant isolation: the same id (`1`) exists independently under `default` and `acme`, with completely different data and no collision. Ids are any string up to 512 bytes.
 
 ```
-$ nucladb-cli create-tenant -id=acme -max-vectors=1000000
-created tenant "acme"
+$ nucladb-cli create-tenant acme -max-vectors 1000000
+created tenant "acme": 4 dims, l2, hnsw index
 
-$ nucladb-cli insert -id=1 -vector=1,0,0,0 -meta=team=search
+$ nucladb-cli insert 1 1,0,0,0 team=search
 inserted id=1
-$ nucladb-cli insert -id=1 -tenant=acme -vector=1,0,0,0 -meta=who=acme
+$ nucladb-cli insert 2 0,1,0,0 team=infra year=2025
+inserted id=2
+$ nucladb-cli insert 3 1,1,0,0
+inserted id=3
+$ nucladb-cli insert 1 1,0,0,0 who=acme -tenant acme
 inserted id=1
 
-$ nucladb-cli search -vector=1,0,0,0 -top-k=3
-1	score=0.000000	map[team:search]
-3	score=2.000000	map[]
-2	score=2.000000	map[team:infra]
+$ nucladb-cli search 1,0,0,0 -k 3
+#  ID  SCORE     METADATA
+1  1   0.000000  team=search
+2  3   1.000000
+3  2   2.000000  team=infra year=2025
 
-$ nucladb-cli search -vector=1,0,0,0 -top-k=3 -filter=team=infra
-2	score=2.000000	map[team:infra]
+$ nucladb-cli search 1,0,0,0 -k 3 -filter team=infra
+#  ID  SCORE     METADATA
+1  2   2.000000  team=infra year=2025
 
-$ nucladb-cli search -vector=1,0,0,0 -top-k=5 -tenant=acme
-1	score=0.000000	map[who:acme]
+$ nucladb-cli search 1,0,0,0 -k 5 -tenant acme
+#  ID  SCORE     METADATA
+1  1   0.000000  who=acme
 ```
 
-`create-tenant` also takes `-dim` and `-metric` (`cosine`, `l2`, `dot`), so tenants on one server can hold different vector sizes and metrics. Both default to the server's own `-dim` and `-metric`.
+`create-tenant` also takes `-dim`, `-metric` (`cosine`, `l2`, `dot`), `-index` (`hnsw`, `sq8`, `pq`) and `-fsync` (`always` or `interval`), so tenants on one server can hold different vector sizes, metrics and indexes. They default to the server's own `-dim` (128), `-metric` (cosine) and `-index` (hnsw).
 
 ## Richer filters
 
 `-where` takes `key:op` or `key:op:value`, with op one of `eq ne in not_in gt gte lt lte exists`. `in`/`not_in` take comma-separated values, and the numeric ops compare as numbers. Repeat it to AND clauses:
 
 ```
-$ nucladb-cli search -vector=1,0,0,0 -where=year:gte:2024 -where=team:in:search,infra
-2	score=2.000000	map[team:infra year:2025]
+$ nucladb-cli search 1,0,0,0 -where year:gte:2024 -where team:in:search,infra
+#  ID  SCORE     METADATA
+1  2   2.000000  team=infra year=2025
 ```
+
+`delete` takes the same `-filter` and `-where` flags to delete every match. Search also takes `-text`, `-sparse`, `-vector-name`, `-group-by` and `-max-score`; see the [feature guide](/docs/features).
 
 ## Reading and editing vectors
 
 ```
-$ nucladb-cli get -id=2
-2	[0 1 0 0]	map[team:ads year:2025]
-
-$ nucladb-cli update-metadata -id=2 -meta=team=infra -meta=year=2025
+$ nucladb-cli update-metadata 2 team=ads year=2025
 updated id=2
+
+$ nucladb-cli get 2
+id:       2
+vector:   [0 1 0 0]
+metadata: team=ads year=2025
 
 $ nucladb-cli list
 1
 2
+3
 
 $ nucladb-cli count
-2
+3
 ```
 
-`update-metadata` replaces all of a vector's metadata and leaves the vector alone.
+`update-metadata` replaces all of a vector's metadata and leaves the vector alone. Deleting an id that isn't there prints `no vector with id=...` and still exits 0, since deletes are idempotent.
 
 ## Tenant admin
 
 ```
-$ nucladb-cli tenants
-default	vectors=2	dim=4	metric=l2	max_vectors=0	max_qps=0
-t2	vectors=0	dim=2	metric=cosine	max_vectors=5	max_qps=0
+$ nucladb-cli create-tenant t2 -dim 2 -metric cosine -max-vectors 1
+created tenant "t2": 2 dims, cosine, hnsw index
 
-$ nucladb-cli set-quota -id=t2 -max-vectors=5
+$ nucladb-cli tenants
+TENANT   VECTORS  DIM  METRIC  INDEX  FSYNC   MAX VECTORS  MAX QPS
+acme     1        4    l2      hnsw   always  1000000      -
+default  3        4    l2      hnsw   always  -            -
+t2       1        2    cosine  hnsw   always  1            -
+
+$ nucladb-cli set-quota t2 -max-vectors 5
 set quota for "t2"
 
-$ nucladb-cli delete-tenant -id=t2
+$ nucladb-cli delete-tenant t2
 deleted tenant "t2"
 ```
 
-On a server with API keys, these need an admin key.
+On a server with API keys, these need an admin key. The `default` tenant can't be deleted.
+
+## API keys
+
+On a server with keys, an admin key can issue, list and revoke more. The key is printed once; the server keeps only a hash.
+
+```
+$ nucladb-cli create-key -name ci -tenants acme -ttl 720h
+nk_(32 random characters, shown once)
+created key_7db812284333a580; save the key above now, the server can't show it again
+
+$ nucladb-cli keys
+key_7db812284333a580	name="ci"	tenants=acme	admin=false	created=2026-12-02T08:53:11Z	expires=2027-01-01T08:53:11Z
+
+$ nucladb-cli revoke-key key_7db812284333a580
+revoked key_7db812284333a580
+```
 
 ## Quota / rate-limit errors
 
 ```
-$ nucladb-cli insert -id=4 -tenant=acme -vector=1,1,1,1
-nucladb-cli: rpc error: code = ResourceExhausted desc = engine: tenant storage quota exceeded
+$ nucladb-cli insert b 0,1 -tenant t2
+nucladb-cli: tenant storage quota exceeded
 ```
 
-With `-api-keys` on the server, a missing key gets `Unauthenticated` and a key that doesn't cover the tenant gets `PermissionDenied`.
+That is gRPC `FailedPrecondition` (HTTP 409). Going over `max-qps` returns `ResourceExhausted` (HTTP 429 with `Retry-After`). With `-api-keys` on the server, a missing key gets `Unauthenticated` and a key that doesn't cover the tenant gets `PermissionDenied`.
 
 Tenant quotas, dimension and metric are saved in the tenant's data directory and survive a restart.
 
@@ -116,7 +150,7 @@ Tenant quotas, dimension and metric are saved in the tenant's data directory and
 pip install ./clients/python
 ```
 
-Installs the `nucladb` library and a `nucladb` CLI covering the core commands (the newer read and tenant-admin operations are library methods):
+Installs the `nucladb` library and a `nucladb` CLI with `ping`, `create-tenant`, `insert`, `batch-upsert`, `search`, `get`, `list`, `count` and `delete`, using double-dash flags (`nucladb insert --id 1 --vector 1,0,0,0`). Tenant admin and keys are library methods:
 
 ```python
 from nucladb import Client, DistanceMetric
